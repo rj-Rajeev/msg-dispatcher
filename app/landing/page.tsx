@@ -166,15 +166,15 @@ export default function LandingPage() {
         <h2 className="text-2xl font-semibold">Testimonials</h2>
         <div className="mt-6 grid gap-6 md:grid-cols-3">
           <blockquote className="rounded-xl border border-white/6 bg-white/[0.02] p-6">
-            <div className="text-sm text-muted-foreground">"PulseReach reduced our delivery incidents and made onboarding new teams trivial."</div>
+            <div className="text-sm text-muted-foreground">&ldquo;PulseReach reduced our delivery incidents and made onboarding new teams trivial.&rdquo;</div>
             <div className="mt-3 font-semibold">— Maya, Growth</div>
           </blockquote>
           <blockquote className="rounded-xl border border-white/6 bg-white/[0.02] p-6">
-            <div className="text-sm text-muted-foreground">"We migrated from a homegrown solution — reliability is night and day."</div>
+            <div className="text-sm text-muted-foreground">&ldquo;We migrated from a homegrown solution — reliability is night and day.&rdquo;</div>
             <div className="mt-3 font-semibold">— Arjun, Ops</div>
           </blockquote>
           <blockquote className="rounded-xl border border-white/6 bg-white/[0.02] p-6">
-            <div className="text-sm text-muted-foreground">"Templates and previews saved our team hours every week."</div>
+            <div className="text-sm text-muted-foreground">&ldquo;Templates and previews saved our team hours every week.&rdquo;</div>
             <div className="mt-3 font-semibold">— Lena, Product</div>
           </blockquote>
         </div>
