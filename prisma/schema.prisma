@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum Channel {
+  WHATSAPP
+  SMS
+  EMAIL
+}
+
+enum ChannelProvider {
+  TWILIO
+  META
+  SENDGRID
+  NONE
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+}
+
+enum MessageStatus {
+  PENDING
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum TemplateStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  users              User[]
+  channelConnections ChannelConnection[]
+  contacts           Contact[]
+  templates          Template[]
+  campaigns          Campaign[]
+  messages           Message[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  phone          String?
+  password       String
+  role           UserRole @default(USER)
+  organizationId String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+model ChannelConnection {
+  id                   String          @id @default(cuid())
+  organizationId       String
+  name                 String          @default("WhatsApp sender")
+  provider             ChannelProvider @default(TWILIO)
+  twilioSid            String?
+  twilioAuthToken      String? // AES-GCM ciphertext (IV+tag+payload)
+  twilioWhatsappNumber String?
+  metaWabaId           String?
+  metaPhoneNumberId    String?
+  metaAccessToken      String? // AES-GCM ciphertext
+  verifiedAt           DateTime?
+  createdAt            DateTime        @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaigns    Campaign[]
+
+  @@index([organizationId])
+  @@index([organizationId, provider])
+}
+
+model Contact {
+  id              String   @id @default(cuid())
+  organizationId  String
+  name            String?
+  phone           String
+  email           String?
+  tags            String[] @default([])
+  whatsappOptIn   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  messages     Message[]
+  campaigns    CampaignContact[]
+
+  @@unique([organizationId, phone])
+  @@index([organizationId])
+  @@index([phone])
+}
+
+model Template {
+  id                  String         @id @default(cuid())
+  organizationId    String
+  name                String
+  content             String
+  providerTemplateId  String?
+  status              TemplateStatus @default(DRAFT)
+  createdAt           DateTime       @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaigns    Campaign[]
+
+  @@index([organizationId])
+}
+
+model Campaign {
+  id             String          @id @default(cuid())
+  organizationId String
+  channelConnectionId String?
+  name           String
+  channel        Channel         @default(WHATSAPP)
+  status         CampaignStatus  @default(DRAFT)
+  templateId     String?
+  scheduledAt    DateTime?
+  createdAt      DateTime        @default(now())
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  channelConnection ChannelConnection? @relation(fields: [channelConnectionId], references: [id], onDelete: SetNull)
+  template     Template?         @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  contacts     CampaignContact[]
+  messages     Message[]
+
+  @@index([organizationId])
+  @@index([channelConnectionId])
+  @@index([status])
+}
+
+model CampaignContact {
+  id         String @id @default(cuid())
+  campaignId String
+  contactId  String
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact  Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId])
+}
+
+model Message {
+  id                 String         @id @default(cuid())
+  campaignId         String
+  contactId          String
+  organizationId     String
+  providerMessageId  String?
+  channel            Channel        @default(WHATSAPP)
+  status             MessageStatus  @default(PENDING)
+  error              String?
+  sentAt             DateTime?
+  createdAt          DateTime       @default(now())
+
+  campaign     Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact      Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  logs         Log[]
+
+  @@index([campaignId])
+  @@index([organizationId])
+  @@index([status])
+  @@index([providerMessageId])
+  @@unique([campaignId, contactId])
+}
+
+model Log {
+  id        String   @id @default(cuid())
+  messageId String
+  event     String
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@index([event])
+}
